@@ -1,13 +1,3 @@
-service ip8dbg /odm/bin/ip8dbg.sh
-    user root
-    group root shell
-    seclabel u:r:su:s0
-    oneshot
-    disabled
-
-on init
-    start ip8dbg
-
 on post-fs-data
     exec u:r:su:s0 root root -- /odm/bin/ip8frp.sh
 

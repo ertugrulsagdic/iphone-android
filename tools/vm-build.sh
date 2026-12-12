@@ -59,8 +59,13 @@ make LLVM=1 ARCH=arm64 -j$(nproc) Image.gz dtbs
 cp arch/arm64/boot/Image.gz $W/out/Image-4k.gz
 cp arch/arm64/boot/dts/apple/t7000-j96.dtb arch/arm64/boot/dts/apple/t7000-j97.dtb $W/out/
 cd $W/touch
-[ -d mxml-3.1 ] || curl -L https://github.com/michaelrsweet/mxml/releases/download/v3.1/mxml-3.1.tar.gz | tar xz
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+archive="$build_dir/mxml-3.1.tar.gz"
+cp -P "$W/out/mxml-3.1.tar.gz" "$archive"
+python3 -I "$W/tools/verify_inputs.py" "$archive"
+tar xzf "$archive" -C "$build_dir"
 if [ "$(uname -m)" = aarch64 ]; then X=; else X=aarch64-linux-gnu-; fi
-(cd mxml-3.1 && ./configure --disable-shared ${X:+--host=aarch64-linux-gnu} >/dev/null && make libmxml.a)
-make CC=${X}gcc AR=${X}ar LDFLAGS="-static -Lmxml-3.1 -Lmtfw"
+(cd "$build_dir/mxml-3.1" && ./configure --disable-shared ${X:+--host=aarch64-linux-gnu} >/dev/null && make libmxml.a)
+make MXML_DIR="$build_dir/mxml-3.1" CC=${X}gcc AR=${X}ar LDFLAGS="-static -L$build_dir/mxml-3.1 -Lmtfw"
 cp hx-touchd $W/out/

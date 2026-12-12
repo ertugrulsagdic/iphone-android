@@ -16,11 +16,9 @@ elif [ "$PM" = port ]; then
   [ -n "$V" ] || { echo "no clang in MacPorts"; exit 1; }
   sudo port -N install lima libirecovery gmake clang-$V lld-$V meson ninja bison
   [ "$(uname -m)" = arm64 ] || sudo port -N install qemu
-  [ -x "$HOME/.cargo/bin/rustup" ] || curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain stable
-  if ! command -v ipsw >/dev/null 2>&1; then
-    mkdir -p bin
-    curl -L https://github.com/blacktop/ipsw/releases/download/v3.1.752/ipsw_3.1.752_macOS_universal.tar.gz | tar xz -C bin ipsw
-  fi
+  for tool in rustup ipsw; do
+    command -v "$tool" >/dev/null || { echo "Missing trusted prerequisite: $tool" >&2; exit 1; }
+  done
   . tools/env.sh
 else
   echo "install Homebrew or MacPorts first"
@@ -29,14 +27,6 @@ fi
 rustup target add aarch64-unknown-none-softfloat
 mkdir -p out apple
 sed "s|PROJECT|$(pwd)|" tools/lima.yaml > out/lima.yaml
-if [ ! -x palera1n ]; then
-  if [ "$(uname -m)" = arm64 ]; then P=palera1n-macos-arm64; else P=palera1n-macos-x86_64; fi
-  curl -L -o palera1n https://github.com/palera1n/palera1n/releases/download/v2.4/$P
-  chmod +x palera1n
-fi
-[ -d remote_boot ] || git clone https://github.com/HoolockLinux/remote_boot
-git -C remote_boot -c url.https://github.com/.insteadOf=git@github.com: submodule update --init --recursive
-(cd remote_boot && ./remoteboot.sh build && ./remoteboot.sh firmware)
 if ! limactl list -q | grep -qx "$VM"; then
   limactl create --name="$VM" --tty=false --cpus=$(sysctl -n hw.ncpu) --memory=$(( $(sysctl -n hw.memsize) / 2147483648 )) out/lima.yaml
 fi
@@ -46,4 +36,4 @@ limactl shell "$VM" sudo DEBIAN_FRONTEND=noninteractive apt-get install -y build
 if [ "$(limactl shell "$VM" uname -m)" != aarch64 ]; then
   limactl shell "$VM" sudo DEBIAN_FRONTEND=noninteractive apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
 fi
-echo "setup done"
+echo "Build prerequisites only. Device installation is disabled."

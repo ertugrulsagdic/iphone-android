@@ -1,17 +1,18 @@
-LDFLAGS = -Lmxml-3.1 -Lmtfw
+MXML_DIR ?= mxml-3.1
+LDFLAGS = -L$(MXML_DIR) -Lmtfw
 LIBRARIES = -lmxml -lmtfw -lpthread
-CFLAGS = -O2 -Wall -I`pwd`/mxml-3.1 -I`pwd`/mtfw
+CFLAGS = -O2 -Wall -I$(MXML_DIR) -I`pwd`/mtfw
 
-hx-touchd: hx-touchd.o mtfw/libmtfw.a mxml-3.1/libmxml.a
+hx-touchd: hx-touchd.o mtfw/libmtfw.a $(MXML_DIR)/libmxml.a
 	$(CC) -o $@ $(LDFLAGS) $^ $(LIBRARIES)
 
 mtfw/libmtfw.a:
 	make -C mtfw CFLAGS="$(CFLAGS)" CC=$(CC) AR=$(AR)
 
-mxml-3.1/libmxml.a:
-	make -C mxml-3.1 CFLAGS="$(CFLAGS)" CC=$(CC) AR=$(AR)
+$(MXML_DIR)/libmxml.a:
+	make -C $(MXML_DIR) CFLAGS="$(CFLAGS)" CC=$(CC) AR=$(AR)
 
 clean:
 	make -C mtfw clean
-	make -C mxml-3.1 clean
+	make -C $(MXML_DIR) clean
 	rm -f hx-touchd.o hx-touchd

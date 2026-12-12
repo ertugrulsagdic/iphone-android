@@ -1,2 +1,3 @@
 #!/bin/sh
-python3 "$(dirname "$0")/ip8.py" run "$1" "${W:-4}"
+echo "Device operations disabled pending authenticated transport. See SECURITY.md." >&2
+exit 1
