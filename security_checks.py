@@ -48,8 +48,33 @@ class SecurityChecks(unittest.TestCase):
                 self.assertNotRegex(path.read_text(), r"\bxattr\b|curl.*\|\s*(?:sh|tar)\b|nightly\.link|sudo cpio")
         self.assertNotIn("socket", (ROOT / "tools/ip8.py").read_text())
 
+    def test_privileged_inputs(self):
+        for path in (ROOT / "android").rglob("*"):
+            if path.name.startswith("fstab"):
+                self.assertNotIn("formattable", path.read_text())
+            if path.suffix in (".rc", ".sh"):
+                self.assertNotRegex(path.read_text(), r"u:r:su:s0|/data/ip8|chmod 666|insmod |mount -t debugfs")
+
+    def test_kernel_policy(self):
+        config = (ROOT / "kernel/config").read_text().splitlines()
+        for name in ("STRICT_DEVMEM", "SECURITY_DMESG_RESTRICT", "SLAB_FREELIST_RANDOM",
+                     "SLAB_FREELIST_HARDENED", "INIT_ON_ALLOC_DEFAULT_ON", "SECURITY_SELINUX"):
+            self.assertIn("CONFIG_" + name + "=y", config)
+        for name in ("SECURITY_SELINUX_BOOTPARAM", "SECURITY_SELINUX_DEVELOP"):
+            self.assertIn("# CONFIG_" + name + " is not set", config)
+
+    def test_isolated_build_directories(self):
+        for name in ("tools/vm-build.sh", "steps/3-build.sh", "tools/build-mesa.sh"):
+            body = (ROOT / name).read_text()
+            self.assertIn("mktemp -d", body)
+            self.assertNotRegex(body, r"git (clean|reset)|pip install|hdiutil attach")
+            self.assertRegex(body, r"(?m)^C=[0-9a-f]{40}$")
+            self.assertIn('checkout -q --detach "$C"', body)
+        for path in (ROOT / "steps").glob("1-setup-*.sh"):
+            self.assertNotRegex(path.read_text(), r"sudo|curl|git clone|pip install|brew install")
+
     def test_device_entrypoints_stop(self):
-        names = ["start.sh", "tools/phone.sh", "tools/push.sh", "tools/odmsync.sh",
+        names = ["boot/mkpayload.sh", "start.sh", "tools/phone.sh", "tools/push.sh", "tools/odmsync.sh",
                  "tools/getlogs.sh", "tools/logpack.sh", "steps/update.sh",
                  "tools/vm-images.sh", "tools/mkramdisk.sh", "steps/install-touch.sh",
                  "steps/install-camera.sh", "steps/install-battery.sh", "steps/install-gpu.sh"]

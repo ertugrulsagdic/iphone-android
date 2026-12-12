@@ -21,3 +21,21 @@ stops before device operations. The previous implementation remains in Git histo
 
 Run `python3 -B security_checks.py` for offline source checks and digest tests.
 They cannot validate a booted device or establish the safety of third-party binaries.
+
+## Second hardening pass
+
+The prerequisite scripts now check tool presence only. They no longer install
+packages, select a global Rust version or create a VM. Provision an isolated
+environment separately. Kernel, bootloader and Mesa sources use fresh temporary
+directories and fixed Git revisions. This protects existing checkouts from
+cleanup and cached code reuse. It does not sandbox a compiler or build script.
+External toolchains, submodules, Apple firmware and third-party code remain
+outside the trust guarantee. Automatic Mesa fallback downloads are disallowed.
+
+Removed the custom root services that consumed writable binaries, loaded modules
+and overlaid system libraries. Touch, GPU, camera and battery integration are
+unavailable until independently verified replacements exist. Filesystems no
+longer request automatic formatting. Kernel configuration requests stricter
+memory and SELinux protections. No generated kernel configuration, device boot,
+hardware-backed keystore, verified boot or encrypted userdata has been validated.
+Unsigned payload assembly is blocked. This fork remains unsuitable for flashing.

@@ -1,6 +1,6 @@
 system /system erofs ro wait,logical,first_stage_mount,slotselect
-/dev/block/by-name/metadata /metadata ext4 nodev,noatime,nosuid wait,check,formattable,first_stage_mount
-/dev/block/by-name/userdata /data f2fs nodev,noatime,nosuid,reserve_root=32768 latemount,wait,check,quota,formattable
+/dev/block/by-name/metadata /metadata ext4 nodev,noatime,nosuid wait,check,first_stage_mount
+/dev/block/by-name/userdata /data f2fs nodev,noatime,nosuid,reserve_root=32768 latemount,wait,check,quota
 /dev/block/by-name/misc /misc emmc defaults defaults
 odm /odm erofs ro wait,logical,first_stage_mount,slotselect
 product /product erofs ro wait,logical,first_stage_mount,slotselect,nofail

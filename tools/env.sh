@@ -21,5 +21,4 @@ elif [ -x /opt/local/bin/port ]; then
 else
   PM=none
 fi
-PATH=$(pwd)/bin:$PATH
 export PATH PM LLVM LLD
